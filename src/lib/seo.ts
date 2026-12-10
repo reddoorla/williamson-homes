@@ -49,8 +49,8 @@ export function isNoindexPath(pathname: string): boolean {
 
 /** Whether a page stays out of the index: a NOINDEX_PREFIXES path, or a route
  *  whose load returns `noindex: true` (the /privacy page while its policy was a
- *  DRAFT). Only a literal
- *  `true` counts, so a CMS string cannot switch it on by accident. */
+ *  DRAFT). Only a literal `true` counts, so a CMS string cannot switch it on by
+ *  accident. */
 export function isNoindexPage(pathname: string, data?: Record<string, unknown>): boolean {
   return isNoindexPath(pathname) || data?.noindex === true;
 }

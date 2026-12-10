@@ -51,7 +51,7 @@ describe("GET /sitemap.xml", () => {
     expect(prerender).toBe(false);
   });
 
-  it("lists every page and every project on the production origin", async () => {
+  it("lists every page, every project and /privacy on the production origin", async () => {
     wired();
     expect(locs(await body("https://www.example.com"))).toEqual([
       "https://www.example.com/",
