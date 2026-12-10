@@ -37,12 +37,12 @@ const wired = () => {
 };
 
 describe("GET /sitemap.xml on the placeholder repo", () => {
-  it("emits a well-formed, empty urlset", async () => {
+  it("emits a well-formed urlset that lists only the static /privacy route", async () => {
     const xml = await body();
     expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');
     expect(xml).toContain("<urlset");
     expect(xml).toContain("</urlset>");
-    expect(locs(xml)).toEqual([]);
+    expect(locs(xml)).toEqual(["https://example.com/privacy"]);
   });
 });
 
@@ -57,6 +57,7 @@ describe("GET /sitemap.xml", () => {
       "https://www.example.com/",
       "https://www.example.com/about-us",
       "https://www.example.com/projects/palos-verdes-cove",
+      "https://www.example.com/privacy",
     ]);
   });
 
@@ -75,8 +76,8 @@ describe("GET /sitemap.xml", () => {
 });
 
 describe("GET /sitemap.xml and the privacy page", () => {
-  it("keeps /privacy out while its policy is a DRAFT (the page is noindex)", async () => {
+  it("lists /privacy once its policy is final and the page is indexable", async () => {
     wired();
-    expect(locs(await body())).not.toContain("https://example.com/privacy");
+    expect(locs(await body())).toContain("https://example.com/privacy");
   });
 });
