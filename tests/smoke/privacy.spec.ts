@@ -10,7 +10,8 @@ test(
     const response = await page.goto("/privacy", { waitUntil: "domcontentloaded" });
     expect(response?.status()).toBe(200);
     await expect(page.getByRole("heading", { level: 1, name: "Privacy Policy" })).toBeVisible();
-    await expect(page.getByTestId("privacy-draft")).toBeVisible();
+    await expect(page.getByTestId("privacy-draft")).toHaveCount(0);
+    await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(0);
     await expect(page.locator("article")).toContainText(
       'Williamson Homes ("we") runs this website',
     );
