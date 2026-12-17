@@ -1048,7 +1048,7 @@ Beliefs corrected: `pnpm verify` cannot finish in a cloud container. This repo's
 
 Landed on `staging`, where `staging--williamson-homes.netlify.app/privacy` serves the description. Production waits for the next staging → main promotion, which is the operator's.
 
-## 2026-12-17 — A backslash or control character in a uid answers 404, not 500 (P1-145 backslash sweep)
+## 2026-12-17 — A backslash or control character in a uid answers 404, not 500 (P1-145, #92)
 
 `/foo%5C`, `/foo%0A` and `/projects/foo%5C` answered 500 on production while a plain miss answered 404 (probed 2026-12-16, 4:03pm PT). `@prismicio/client` escapes `"` but not `\` when it builds a query, so uid `foo\` threw a ParsingError, and the loader rethrows anything that is not a miss. `loadPage` and `loadProject` now answer 404 before they query when the uid holds a backslash or a `\p{Cc}` control character, the guard from reddoorla/reddoor-starter#262 (squash `17bd9a9`). No Prismic uid can hold either, so nothing real is turned away.
 
