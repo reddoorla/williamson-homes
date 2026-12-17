@@ -69,6 +69,9 @@ export function projectMeta(project: ProjectDocument) {
 }
 
 export async function loadProject(client: ProjectClient, uid: string) {
+  // The same backslash / control-character guard as loadPage: `/projects/foo%5C`
+  // answered 500 before (P1-145).
+  if (/[\\\p{Cc}]/u.test(uid)) error(404, { message: "Project not found" });
   try {
     const project = await client.getByUID("project", uid);
     return { project, ...projectMeta(project) };
