@@ -43,6 +43,18 @@ async function statusOf(promise: Promise<unknown>): Promise<number | "resolved">
 }
 
 describe("loadProject", () => {
+  it("answers 404 for a backslash or control character without querying", async () => {
+    let queried = 0;
+    const client = clientFor(async (uid) => {
+      queried++;
+      return doc(uid);
+    });
+    for (const uid of ["foo\\", '\\"', "a\nb", "a\tb", "a\rb", "a\u0000b", "a\u007fb"]) {
+      expect(await statusOf(loadProject(client, uid))).toBe(404);
+    }
+    expect(queried).toBe(0);
+  });
+
   it("answers an unknown slug with a 404, not a 200 or a 500", async () => {
     const client = clientFor(async () => {
       throw new NotFoundError("No documents were returned", "https://x", undefined);
