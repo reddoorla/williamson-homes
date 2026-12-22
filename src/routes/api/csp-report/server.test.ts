@@ -23,7 +23,7 @@ describe("POST /api/csp-report", () => {
   });
 
   // The body used to be read twice (json(), then text() in the catch), and the
-  // second read threw "Body has already been read": a 500 for any sender.
+  // second read threw "Body has already been read": a 500.
   it("answers 204, not 500, when the body is not JSON", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const response = await post("not json");
@@ -31,16 +31,26 @@ describe("POST /api/csp-report", () => {
     expect(warn).toHaveBeenCalledWith("[csp-report]", '"not json"');
   });
 
-  it("answers 204 for an empty body", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    expect((await post(undefined)).status).toBe(204);
+  // `curl --data ""` and a null body both arrive as the empty string.
+  it.each([
+    ["an empty string", ""],
+    ["no body", undefined],
+  ])("answers 204 and logs an empty report for %s", async (_name, body) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect((await post(body)).status).toBe(204);
+    expect(warn).toHaveBeenCalledWith("[csp-report]", '""');
   });
 
-  it("logs at most 8 KB of an oversized body", async () => {
+  // A batched `application/reports+json` body can run to tens of KB; it is
+  // logged whole and as JSON, as it was before the fix.
+  it("logs a large batched report whole, as JSON", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const response = await post("x".repeat(20_000));
+    const batch = Array.from({ length: 40 }, (_, n) => ({
+      type: "csp-violation",
+      body: { blockedURL: `https://example.test/${n}`, sample: "x".repeat(400) },
+    }));
+    const response = await post(JSON.stringify(batch), "application/reports+json");
     expect(response.status).toBe(204);
-    const logged = warn.mock.calls[0][1] as string;
-    expect(logged.length).toBeLessThanOrEqual(8192 + 2);
+    expect(warn).toHaveBeenCalledWith("[csp-report]", JSON.stringify(batch));
   });
 });
