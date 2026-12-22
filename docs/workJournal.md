@@ -1059,3 +1059,13 @@ The PR goes into `staging`; production changes only when the operator merges the
 ## 2026-12-19 — The privacy page's Turnstile clause keeps its space ("your message and is used", not "messageand")
 
 Ported from reddoorla/reddoor-starter#263. Svelte 5 trims whitespace at a block's edge, so the line break between `{#if s.turnstile}` and "and" vanished, and with Turnstile on a visitor read "goes to Reddoor with your messageand is used to confirm the form came from a real browser". "message" now sits inside both branches, so the space is inside a text node; the lawyer's wording is otherwise unchanged. The starter's test came with it: it asserts the full phrase with Turnstile on and off, and it fails on the old page (1 of 15 or 16).
+
+## 2026-12-22 — `POST /api/csp-report` answers 204 for a body that is not JSON, not 500 (Reddoor-wide review, slice F02)
+
+The same fix as reddoorla/williamson-construction-co#104, found in the 12-22 review (the workspace's `audits/2026-12-22-reddoor-wide-review/F02/findings.md`, F02-26). On production at about 11:25am PT, a POST to `/api/csp-report` with `content-type: application/csp-report` and the body "not json" answered 500, while a JSON body answered 204. The handler read the body with `request.json()` and, when that failed, read the same request again with `request.text()`, which throws "Body has already been read".
+
+The handler now reads the body once as text, keeps the first 8,192 characters, parses them as JSON when they parse, and logs what it has. The endpoint had no test; the new one has four cases, and with the old handler the non-JSON and oversized cases failed on that error.
+
+Not done: the handler still only `console.warn`s, and on prerendered pages the policy ships as a `<meta>` tag, where `report-uri` does nothing (F02-27).
+
+The PR goes into `staging`; production changes only when the operator merges the promotion.
