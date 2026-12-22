@@ -31,7 +31,7 @@ describe("POST /api/csp-report", () => {
     expect(warn).toHaveBeenCalledWith("[csp-report]", '"not json"');
   });
 
-  // `curl --data ""` and a null body both arrive as the empty string.
+  // An empty-string body and no body at all both read as the empty string.
   it.each([
     ["an empty string", ""],
     ["no body", undefined],

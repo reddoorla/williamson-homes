@@ -1066,7 +1066,7 @@ Found in the 12-22 review (the workspace's `audits/2026-12-22-reddoor-wide-revie
 
 The handler now reads the body once as text, parses it as JSON when it parses, and logs what it has. Nothing else about it changes: a JSON report is logged exactly as before.
 
-The endpoint had no test. The new one has five cases. With the old handler, two fail on the "already been read" error (the non-JSON body and the empty string, which is what `curl --data ""` sends) and three pass (a JSON report, a request with no body, a 17 KB batched report), so the test fails for the reason the bug exists.
+The endpoint had no test. The new one has five cases. With the old handler, two fail on the "already been read" error (the non-JSON body and the empty string as the test builds it; on production an empty POST answered 204) and three pass (a JSON report, a request with no body, a 19 KB batched report), so the test fails for the reason the bug exists.
 
 **Tried and cut.** The first version also kept only the first 8,192 characters of the body, to bound what a stranger can write to the log. Review round 1 showed that was a regression: a valid batched `application/reports+json` body of 13,887 characters, which the old handler logged whole as JSON, came out as one escaped string cut mid-report. The cap also bounded the input, not the logged line (control characters escape to six characters each, so 8,192 of them logged 49,154), and its test asserted only an upper bound, so a cap of 100 passed. Every round-1 finding but two wording ones came from the cap, which the bug never needed, so it was removed, not patched. Bounding the log belongs with the forwarder that replaces `console.warn`. Reviving a cap would mean parsing first and capping only what is logged.
 
