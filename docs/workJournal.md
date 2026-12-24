@@ -1059,3 +1059,19 @@ The PR goes into `staging`; production changes only when the operator merges the
 ## 2026-12-19 — The privacy page's Turnstile clause keeps its space ("your message and is used", not "messageand")
 
 Ported from reddoorla/reddoor-starter#263. Svelte 5 trims whitespace at a block's edge, so the line break between `{#if s.turnstile}` and "and" vanished, and with Turnstile on a visitor read "goes to Reddoor with your messageand is used to confirm the form came from a real browser". "message" now sits inside both branches, so the space is inside a text node; the lawyer's wording is otherwise unchanged. The starter's test came with it: it asserts the full phrase with Turnstile on and off, and it fails on the old page (1 of 15 or 16).
+
+## 2026-12-22 — `POST /api/csp-report` answers 204 for a body that is not JSON, not 500 (#101, Reddoor-wide review slice F02)
+
+Found in the 12-22 review (the workspace's `audits/2026-12-22-reddoor-wide-review/F02/findings.md`, F02-26). On production at about 11:25am PT, `curl -X POST -H "content-type: application/csp-report" --data "not json" https://www.williamson-homes.com/api/csp-report` answered 500, while a JSON body answered 204. The handler read the body with `request.json()` and, when that failed, called `request.text()` on the same request. The first read had consumed the body, so the second threw "Body is unusable: Body has already been read", and nothing caught it. Anyone can send that request, so the function log could fill with 500s that say nothing about the site.
+
+The handler now reads the body once as text, parses it as JSON when it parses, and logs what it has. Nothing else about it changes: a JSON report is logged exactly as before.
+
+The endpoint had no test. The new one has five cases. With the old handler, two fail on the "already been read" error (the non-JSON body and the empty string as the test builds it; on production an empty POST answered 204) and three pass (a JSON report, a request with no body, a 19 KB batched report), so the test fails for the reason the bug exists.
+
+**Tried and cut.** The first version also kept only the first 8,192 characters of the body, to bound what a stranger can write to the log. Review round 1 showed that was a regression: a valid batched `application/reports+json` body of 13,887 characters, which the old handler logged whole as JSON, came out as one escaped string cut mid-report. The cap also bounded the input, not the logged line (control characters escape to six characters each, so 8,192 of them logged 49,154), and its test asserted only an upper bound, so a cap of 100 passed. Every round-1 finding but two wording ones came from the cap, which the bug never needed, so it was removed, not patched. Bounding the log belongs with the forwarder that replaces `console.warn`. Reviving a cap would mean parsing first and capping only what is logged.
+
+A belief corrected on the way: with `content-type: text/plain` and no `Origin` header, the same request answers 403, not 500. That is kit's cross-site form check (on in a built server, off in `vite dev`) refusing the content type before the handler runs; it lets `application/csp-report`, `application/reports+json` and `application/json` through. So the first probe looked like "cannot reproduce" until the content type was the one a browser sends.
+
+Not done: the handler still only `console.warn`s. `docs/security.md` has said "Before launch, replace the `console.warn` with a forwarder" since the template, and on prerendered pages the policy ships as a `<meta>` tag, where `report-uri` does nothing, so few reports can arrive at all (F02-27). reddoorla/williamson-construction-co#104 is the same fix. The starter's copy is slice F01's.
+
+The PR goes into `staging`; production changes only when the operator merges the promotion.
