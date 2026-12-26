@@ -1091,3 +1091,21 @@ The PR goes into `staging`; production changes only when the operator merges the
 Review round 1 found three guards that a break could slip past, and each is closed: the loader and layout hand-off of the Contact fix (dropping either left every test green), a focus ring whose white band has no width or is covered by the outline, and a colour written as a CSS variable. Twenty mutations were run in all: nineteen red, and one that was meant to stay green (a new hex value for teal) did.
 
 Landed on `staging`. Production waits for the operator's promotion.
+
+## 2026-12-26 — Browser tests that could pass without testing, and three small fixes (#25, #26, #27, #28, #33, #69, #83, #87, #93)
+
+Most of this branch is tests that could be green for the wrong reason. Several waited on `networkidle`, which says the network went quiet, not that Svelte has attached its handlers, so a click or a Tab could land on server-rendered markup and do nothing. The layout now sets `data-hydrated` on `<html>` in `onMount`, and `tests/hydrated.ts` waits for it. The "Close after the links" control showed why it matters: with `networkidle` it went red once under load on correct code, and with the marker it passed.
+
+**Smoke marker (#25).** Every route's "hydration proof" was the server-rendered footer, so the smoke test passed with the client bundle dead. The marker now needs `data-hydrated`. **Header focus (#26)** ran only nightly. It is rewritten on `/`, four tests in the `@smoke` tier, so it blocks a merge. Review round 1 read a weakening in the rewrite: the on-screen check could look while a wrongly departing header was still partly in view, and pass. In the one run tried without a wait the break was caught anyway, so the hole is a matter of timing, not a reproduced pass; the test now waits for the header's transitions to finish. **Reveal without JS (#27)** stopped its trace on a 4000ms clock from document start; it now stops one second after the reveal is released, so a slow hydration cannot cut it mid-fade. **Modal scroll lock (#28)** waits for `scrollend` after a real wheel. The first version failed on correct code (796px against a limit of 600px) because opening the modal scrolls its trigger into view; it now measures from the position just before the wheel, and allows no more than the second wheel's own 200px.
+
+**The steps and the phone menu (#33)** asked which mutations two smoke tests really catch. Five product breaks turn them red (pinning forced on, no reduced-motion listener, an empty `afterNavigate`, unguarded `h3` opacity, a menu that does not trap focus) and three harmless changes stay green (a renamed body class, `data-autofocus` on the dialog, Close placed after the links). The `h3` mutation first looked red only because the dev server had not started; that is not evidence, and it was rerun until the assertion itself failed.
+
+**Titles and descriptions (#87).** The regex stopped at the first `>`, so a description containing one was cut short, and two titles differing only in spaces or case counted as different. Both are fixed, and the parser has its own self-test.
+
+**Unsplash images (#69).** `imgix()` sets `auto=format`, but a source URL that already carried `fm=jpg` kept it, and `fm` wins. On the Unsplash host `fm` is now dropped, so an image built by `imgix()` can be AVIF or WebP. The page slices use `PrismicImage`, which builds its own URL and keeps `fm`; no published page has an Unsplash image today. **The privacy test title (#83)** no longer says legal review is outstanding.
+
+**Preview links (#93).** `/api/preview?token=x&documentId=foo` answered 500 on staging. A token or document id Prismic refuses now answers 400. A missing repository still throws, because that is our misconfiguration and not the visitor's.
+
+A belief corrected: `tests/smoke/routes.ts` looks like Playwright-only code, but `scripts/placeholder-hatch.test.ts` loads it in plain Node, where an import without its `.ts` extension fails. The full unit suite caught that; a run of only the touched tests did not.
+
+Landed on `staging`. Production waits for the operator's promotion.

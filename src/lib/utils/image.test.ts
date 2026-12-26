@@ -132,6 +132,21 @@ describe("Unsplash images take the same sizing as Prismic's", () => {
     expect(url.searchParams.get("auto")).toBe("format,compress");
   });
 
+  it("drops the stored fm=jpg, which would beat auto=format", () => {
+    expect(new URL(imgix(UNSPLASH_URL, { w: 1920 })).searchParams.has("fm")).toBe(false);
+    for (const candidate of srcset(UNSPLASH_URL, [480, 1024])!.split(", "))
+      expect(new URL(candidate.split(" ")[0]).searchParams.has("fm")).toBe(false);
+  });
+
+  it("leaves a Prismic URL's own fm alone", () => {
+    const url = "https://images.prismic.io/repo/photo.jpg?fm=png";
+    expect(new URL(imgix(url, { w: 480 })).searchParams.get("fm")).toBe("png");
+  });
+
+  it("keeps an fm the caller asks for", () => {
+    expect(new URL(imgix(UNSPLASH_URL, { fm: "png" })).searchParams.get("fm")).toBe("png");
+  });
+
   it("srcset() builds a width ladder for an Unsplash URL", () => {
     const set = srcset(UNSPLASH_URL, [480, 1024]);
     expect(set).toBeDefined();

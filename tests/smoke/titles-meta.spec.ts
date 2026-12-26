@@ -12,40 +12,65 @@ import { smokeRoutes } from "./routes";
 
 const pages = smokeRoutes.filter((r) => (r.expectStatus ?? 200) === 200);
 
-function headOf(html: string) {
+type Head = { path: string; title: string; description: string };
+
+/** A tag's attributes: a quoted value may hold `>`, which Svelte does not escape. */
+const ATTRS = `(?:[^>"]|"[^"]*")*`;
+const DESCRIPTION_TAG = new RegExp(`<meta\\s${ATTRS}name="description"${ATTRS}>`, "i");
+
+function headOf(path: string, html: string): Head {
   const title = /<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1]?.trim() ?? "";
-  const tag = /<meta\s[^>]*name="description"[^>]*>/i.exec(html)?.[0] ?? "";
-  const description = /content="([^"]*)"/i.exec(tag)?.[1]?.trim() ?? "";
-  return { title, description };
+  const tag = DESCRIPTION_TAG.exec(html)?.[0] ?? "";
+  const description = /\scontent="([^"]*)"/i.exec(tag)?.[1]?.trim() ?? "";
+  return { path, title, description };
 }
+
+/** Missing values, and values two pages share. Case and spacing do not make
+ *  two titles different: nobody reading search results could tell them apart. */
+function problemsIn(heads: Head[]) {
+  const problems: string[] = [];
+  const seen = new Map<string, string>();
+  for (const { path, title, description } of heads) {
+    if (!title) problems.push(`${path}: empty title`);
+    if (!description) problems.push(`${path}: missing meta description`);
+    for (const [kind, value] of [
+      ["title", title],
+      ["description", description],
+    ]) {
+      if (!value) continue;
+      const key = `${kind}: ${value.toLowerCase().replace(/\s+/g, " ")}`;
+      const other = seen.get(key);
+      if (other) problems.push(`duplicate ${kind} "${value}": ${other} + ${path}`);
+      else seen.set(key, path);
+    }
+  }
+  return problems;
+}
+
+test("the check reads a whole description and catches near-duplicates", { tag: "@smoke" }, () => {
+  const html =
+    '<title>Projects</title><meta charset="utf-8"/><meta content="3 > 2 rooms" name="description"/>';
+  expect(headOf("/a", html)).toEqual({ path: "/a", title: "Projects", description: "3 > 2 rooms" });
+  const page = (path: string, title: string) => ({ path, title, description: path });
+  expect(problemsIn([page("/a", "Our Projects"), page("/b", "our  projects")])).toHaveLength(1);
+  expect(problemsIn([page("/a", "Projects"), page("/b", "Contact")])).toEqual([]);
+  expect(problemsIn([{ path: "/a", title: "", description: "" }])).toHaveLength(2);
+});
 
 test(
   "every page has a title and a meta description, and no two pages share either",
   { tag: "@smoke" },
   async ({ request }) => {
-    const titles = new Map<string, string>();
-    const descriptions = new Map<string, string>();
-    const problems: string[] = [];
+    const heads: Head[] = [];
     for (const route of pages) {
       const response = await request.get(route.path);
       expect(response.status(), `HTTP status for ${route.path}`).toBe(200);
-      const { title, description } = headOf(await response.text());
-      if (!title) problems.push(`${route.path}: empty title`);
-      if (!description) problems.push(`${route.path}: missing meta description`);
-      for (const [kind, value, seen] of [
-        ["title", title, titles],
-        ["description", description, descriptions],
-      ] as const) {
-        if (!value) continue;
-        const other = seen.get(value);
-        if (other) problems.push(`duplicate ${kind} "${value}": ${other} + ${route.path}`);
-        else seen.set(value, route.path);
-      }
+      heads.push(headOf(route.path, await response.text()));
     }
     expect(
-      pages.map((r) => r.path),
+      heads.map((h) => h.path),
       "pages checked",
     ).toContain("/privacy");
-    expect(problems).toEqual([]);
+    expect(problemsIn(heads)).toEqual([]);
   },
 );
