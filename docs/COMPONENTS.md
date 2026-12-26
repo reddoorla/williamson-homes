@@ -50,7 +50,7 @@ source. It is the fastest way to recognise what a thing does.
 | [`ScreenWidthMedia.svelte`](../src/lib/components/ScreenWidthMedia.svelte) | `src`, `field`, `altText`, `vimeoId`, `darken`, `backdrop`, `percentHeight`, `children` | 11 |  |
 | [`Seo.svelte`](../src/lib/components/Seo.svelte) | `title`, `description`, `image`, `imageAlt`, `url`, `type`, `siteName`, `locale`, `noindex`, `jsonLd` | 14 | The page title — used verbatim for <title> and og/twitter:title |
 | [`SiteFooter.svelte`](../src/lib/components/SiteFooter.svelte) | — | 2 |  |
-| [`SiteHeader.svelte`](../src/lib/components/SiteHeader.svelte) | `tone` | 10 |  |
+| [`SiteHeader.svelte`](../src/lib/components/SiteHeader.svelte) | `tone`, `flat` | 10 |  |
 | [`SkeletonLoader.svelte`](../src/lib/components/SkeletonLoader.svelte) | `lines`, `circle`, `height`, `width` | — |  |
 | [`Slider.svelte`](../src/lib/components/Slider.svelte) | `itemCount`, `label`, `children`, `cardsPerView`, `gap`, `mobileGap`, `mode`, `loop`, `autoplay`, `showDots`, `showArrows`, `transitionClass`, `navigationClass`, `arrowClass`, `pauseClass`, `dotClass`, `activeDotClass` | 23 | Accessible name for the carousel region — say what's inside ("Customer testimonials"), not "Slider" |
 | [`TransitionOverlay.svelte`](../src/lib/components/TransitionOverlay.svelte) | `visibleDuration`, `fadeInDuration`, `fadeOutDuration`, `so` | 9 | ms the cover holds once the incoming route has arrived |
@@ -60,7 +60,7 @@ source. It is the fastest way to recognise what a thing does.
 | [`WhButton.svelte`](../src/lib/components/WhButton.svelte) | `href`, `tone`, `single`, `flat`, `children` | — |  |
 | [`contact.ts`](../src/lib/contact.ts) | `CONTACT_EMAIL`, `CONTACT_PHONE_DISPLAY`, `CONTACT_EMAIL_HREF`, `CONTACT_PHONE_HREF`, `NAV_LINKS`, `FOOTER_LINKS`, `telHref` | — |  |
 | [`easing.ts`](../src/lib/easing.ts) | `cubicBezier`, `ix2EaseIn`, `ix2EaseOut` | 3 |  |
-| [`header-tone.ts`](../src/lib/header-tone.ts) | `headerToneFor` | 4 |  |
+| [`header-tone.ts`](../src/lib/header-tone.ts) | `heroHasPhoto`, `heroTone`, `heroIsFlat`, `headerToneFor`, `headerFlatFor` | 6 |  |
 | [`image-size.ts`](../src/lib/image-size.ts) | `imageSize` | 4 |  |
 | [`index.ts`](../src/lib/index.ts) | — | — | place files you want to import through the `$lib` alias in this folder |
 | [`indexability.ts`](../src/lib/indexability.ts) | `MIRROR_ROBOTS_TAG`, `isNetlifyMirrorHost` | 6 | Which HOST a request arrived on decides whether it may be indexed (#140) |
@@ -75,7 +75,7 @@ source. It is the fastest way to recognise what a thing does.
 | [`seo.ts`](../src/lib/seo.ts) | `SITE_NAME`, `SITE_LOCALE`, `DEFAULT_DESCRIPTION`, `DEFAULT_OG_IMAGE`, `OG_IMAGE_WIDTH`, `OG_IMAGE_HEIGHT`, `NOINDEX_PREFIXES`, `isNoindexPath`, `isNoindexPage`, `NOINDEX_ENFORCED`, `composeTitle`, `jsonLdScript`, `PRERENDER_PLACEHOLDER_ORIGIN`, `siteOrigin`, `canonicalUrl`, `resolveOgImage`, `organizationJsonLd` | 29 | Site-wide SEO configuration + helpers |
 | [`reply-copy.ts`](../src/lib/server/reply-copy.ts) | `replyCopyFor` | — |  |
 | [`site-config.ts`](../src/lib/site-config.ts) | `loadSiteConfig`, `footerColumns` | 4 | Site chrome (navigation + footer) from a checked-in JSON stub |
-| [`site-pages.js`](../src/lib/site-pages.js) | `lang`, `PROJECTS`, `HOME_FEATURED`, `docRef`, `projectRef`, `documents` | 3 |  |
+| [`site-pages.js`](../src/lib/site-pages.js) | `lang`, `PROJECTS`, `HOME_FEATURED`, `docRef`, `projectRef`, `documents` | 4 |  |
 | [`viewport.svelte.ts`](../src/lib/stores/viewport.svelte.ts) | `viewport` | — |  |
 | [`transitions.ts`](../src/lib/transitions.ts) | `prefersReducedMotion`, `reducedMotion`, `fade`, `fly`, `slide` | 10 |  |
 | [`turnstile.ts`](../src/lib/turnstile.ts) | `loadTurnstile` | — | Cloudflare Turnstile explicit-render helper |
@@ -87,4 +87,4 @@ source. It is the fastest way to recognise what a thing does.
 | [`richTextHeadings.ts`](../src/lib/utils/richTextHeadings.ts) | `RT_HEADING_CTX`, `defaultLevel`, `buildHeadingLevelMap` | 9 | Editors author arbitrary heading levels inside Prismic rich-text bodies (heading1–6 are all enabled in the slice models) |
 | [`vimeo.ts`](../src/lib/utils/vimeo.ts) | `checkVimeoVideo` | 5 | True when the Vimeo video exists and is embeddable (oEmbed responds 200) |
 
-66 modules, 421 tests behind them.
+66 modules, 424 tests behind them.

@@ -4,7 +4,7 @@
 
   export const PAIR_HOVER = {
     light: "hover:bg-secondary/15 hover:opacity-80",
-    primary: "hover:bg-secondary/15 hover:opacity-85",
+    primary: "hover:bg-secondary/15 hover:opacity-90",
     secondary: "hover:bg-secondary/4",
   } as const;
 
