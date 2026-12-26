@@ -1022,6 +1022,8 @@ Review round 2 (Opus, three lenses, the six PRs at once) found minors and nits o
 
 ## 2026-11-21 — Unsplash photos are allowed by the CSP and sized like Prismic's (#68, `claude/unsplash-img-src` into `staging`)
 
+> Superseded in part by 2026-12-26 — Correction: `fm=jpg` never stopped AVIF.
+
 Every Prismic image field has an Unsplash tab, and a photo picked there is served from `images.unsplash.com`, not `images.prismic.io`. This site's `img-src` did not allow that host, so the first photo an editor picked from that tab would have rendered as its alt text alone: no warning in Prismic, `naturalWidth` 0 in the browser. Beachfront shipped exactly that on 11-20 (an article hero showed only its alt text), and the fleet audit that followed (reddoor-workspace `audits/2026-11-20-unsplash-csp-fleet-gap/report.md`) found five sites with the same gap, this one among them. Nothing here was broken yet; the live williamson-homes.com homepage carried no Unsplash URL when I re-read its `img-src` at 10:08am PT.
 
 The change is reddoorla/beachfront-dentistry#152 ported: the host in `sveltekit.config.js`'s `img-src`, a kit-config test that reads the options kit actually receives, and `imgix()`/`srcset()` widened from Prismic-only to Prismic or Unsplash, because a picked Unsplash URL carries no width and serves the full original. Unsplash is imgix-backed, so the same `w`/`auto` params apply; Beachfront's hero went from 1,545,274 B to 565,435 B. `isPrismicImageUrl` is unchanged, so an Unsplash og:image still goes out as stored.
@@ -1094,6 +1096,8 @@ Landed on `staging`. Production waits for the operator's promotion.
 
 ## 2026-12-26 — Browser tests that could pass without testing, and three small fixes (#25, #26, #27, #28, #33, #69, #83, #87, #93)
 
+> Superseded in part by 2026-12-26 — Correction: `fm=jpg` never stopped AVIF.
+
 Most of this branch is tests that could be green for the wrong reason. Several waited on `networkidle`, which says the network went quiet, not that Svelte has attached its handlers, so a click or a Tab could land on server-rendered markup and do nothing. The layout now sets `data-hydrated` on `<html>` in `onMount`, and `tests/hydrated.ts` waits for it. The "Close after the links" control showed why it matters: with `networkidle` it went red once under load on correct code, and with the marker it passed.
 
 **Smoke marker (#25).** Every route's "hydration proof" was the server-rendered footer, so the smoke test passed with the client bundle dead. The marker now needs `data-hydrated`. **Header focus (#26)** ran only nightly. It is rewritten on `/`, four tests in the `@smoke` tier, so it blocks a merge. Review round 1 read a weakening in the rewrite: the on-screen check could look while a wrongly departing header was still partly in view, and pass. In the one run tried without a wait the break was caught anyway, so the hole is a matter of timing, not a reproduced pass; the test now waits for the header's transitions to finish. **Reveal without JS (#27)** stopped its trace on a 4000ms clock from document start; it now stops one second after the reveal is released, so a slow hydration cannot cut it mid-fade. **Modal scroll lock (#28)** waits for `scrollend` after a real wheel. The first version failed on correct code (796px against a limit of 600px) because opening the modal scrolls its trigger into view; it now measures from the position just before the wheel, and allows no more than the second wheel's own 200px.
@@ -1109,3 +1113,15 @@ Most of this branch is tests that could be green for the wrong reason. Several w
 A belief corrected: `tests/smoke/routes.ts` looks like Playwright-only code, but `scripts/placeholder-hatch.test.ts` loads it in plain Node, where an import without its `.ts` extension fails. The full unit suite caught that; a run of only the touched tests did not.
 
 Landed on `staging`. Production waits for the operator's promotion.
+
+## 2026-12-26 — Correction: `fm=jpg` never stopped AVIF, so the Unsplash change is taken out (#69)
+
+The entry above says a stored `fm=jpg` beats `auto=format` on Unsplash images. It does not, and the 2026-11-21 entry that first said so is wrong too. I had taken the claim from the issue without measuring it. Measured today on the issue's own photo at `w=1920`, asking for AVIF:
+
+| Query                                | Served | Bytes   |
+| ------------------------------------ | ------ | ------- |
+| `fm=jpg` with `auto=format,compress` | AVIF   | 565,259 |
+| no `fm`, with `auto=format,compress` | AVIF   | 565,259 |
+| `fm=jpg` alone (the control)         | JPEG   | 672,453 |
+
+`imgix()` always sets `auto`, so these images were already served as AVIF or WebP. The deleted `fm` changed nothing a visitor receives, so the code and its three tests are gone and `imgix()` is as it was. Two workers found the same on other sites the same day (reddoorla/williamson-construction-co#66 and reddoorla/29-navy#125). The control matters: without `auto`, `fm=jpg` really does return a JPEG, which is what made the claim look right.
