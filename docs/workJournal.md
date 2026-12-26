@@ -1078,7 +1078,7 @@ The PR goes into `staging`; production changes only when the operator merges the
 
 ## 2026-12-26 — Text and focus rings that dropped below AA on hover, on focus or in the CMS (#22, #23, #24, #29, #30, #31, #34)
 
-**One ring could not show on every ground (#24).** The focus outline was the primary blue everywhere: 1.00:1 on the sticky bar, 1.43:1 on the footer. It now has a white band inside the blue one, so one of the two shows on whatever is behind it.
+**One ring could not show on every ground (#24).** The focus outline was the primary blue everywhere: 1.00:1 on the sticky bar, 1.43:1 on the footer. It now has a white band inside the blue one, so one of the two shows on every solid ground, and over a photo the two contrast with each other.
 
 **Hover fades.** A fade that passes on white can fail elsewhere. The paired primary button was clamped to .85 against white only and came to 4.21:1 on Statement's light ground (#23); it is now .90, which gives 4.66:1. On Contact, white nav links on teal are 4.59:1 at rest, so any fade fails (3.57:1 at .8): over a teal hero the nav links and the menu button no longer fade (#34). The operator approved the .90 fade.
 
@@ -1086,8 +1086,8 @@ The PR goes into `staging`; production changes only when the operator merges the
 
 **Let's Talk (#30)** sets its heading over a photo, where axe reports "cannot tell" and nothing gated it. The heading is now `#525050`, a shade the operator approved. Measured on production builds at the darkest photo pixel behind it, contrast went from 4.30 to 6.41 at 1280 wide, 4.17 to 6.23 at 900 and 3.73 to 5.56 at 390.
 
-**The tests that should have seen this (#31, #29).** The contrast helpers skipped any colour class that was not a plain hex token and quietly measured an ancestor's colour instead. They now live in one file, `src/test-support/paint.ts`, and a class they cannot resolve fails the test. About Us's three anchor links are now checked against real section ids; that test was green on the old code, because it adds coverage and fixes no defect.
+**The tests that should have seen this (#31, #29).** The contrast helpers in `site-slices.test.ts` skipped any colour class that was not a plain hex token and quietly measured an ancestor's colour instead. The stricter helpers `CtaBanner.test.ts` and `Field.test.ts` each kept a copy of now live in one file, `src/test-support/paint.ts`, and a class they cannot resolve fails the test. About Us's three anchor links are now checked against real section ids; that test was green on the old code, because it adds coverage and fixes no defect.
 
-Fourteen mutations were run: thirteen red, and one that was meant to stay green (a new hex value for teal) did.
+Review round 1 found three guards that a break could slip past, and each is closed: the loader and layout hand-off of the Contact fix (dropping either left every test green), a focus ring whose white band has no width or is covered by the outline, and a colour written as a CSS variable. Twenty mutations were run in all: nineteen red, and one that was meant to stay green (a new hex value for teal) did.
 
 Landed on `staging`. Production waits for the operator's promotion.

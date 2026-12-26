@@ -348,7 +348,8 @@ main > section.hero-band:first-child {
      ground its container paints: primary alone was 1.00:1 on the sticky bar and
      1.43:1 on the footer. The white band fills the outline's offset, so on a
      white ground only the primary one shows. src/focus-floor.test.ts holds one
-     of the two at 3:1 on every ground. */
+     of the two at 3:1 on every solid ground; over a photo the two bands
+     contrast with each other. */
   :where(a, button, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;

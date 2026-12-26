@@ -7,7 +7,8 @@
   import { NAV_LINKS } from "$lib/contact";
 
   /** `flat`: the header opens on a ground where white text has no contrast to
-   *  spare, so nothing in it fades on hover (as WhButton's `flat`). */
+   *  spare, so its nav links and menu button do not fade on hover (as WhButton's
+   *  `flat`). The logo, a graphic, still does. */
   type Props = { tone?: "light" | "dark"; flat?: boolean };
 
   let { tone = "dark", flat = false }: Props = $props();

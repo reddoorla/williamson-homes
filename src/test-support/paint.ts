@@ -60,12 +60,14 @@ export function parse(value: string): Rgb | undefined {
 }
 
 /** Whether a class's colour part names a colour: a palette or `@theme` name,
- *  a palette-shaped `<hue>-<shade>`, or an arbitrary colour value. */
+ *  a palette-shaped `<hue>-<shade>`, an arbitrary colour value, or a
+ *  `--color-*` variable (which is then unmeasured, so it fails). */
 const isColour = (name: string) =>
   name in NAMED ||
   ["transparent", "current", "inherit"].includes(name) ||
   /^(?!(?:linear|radial|conic)-)[a-z]+-\d{2,3}$/.test(name) ||
-  /^\[(?:#|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(|color:)/i.test(name);
+  /^\[(?:#|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(|color:|var\(--color-)/i.test(name) ||
+  /^\((?:color:)?--color-/i.test(name);
 
 /** A `<prefix>-<colour>[/<alpha>]` class read as paint; undefined for a class
  *  that is not a colour (`border-2`, `text-sm/6`, `hover:bg-dark`). */

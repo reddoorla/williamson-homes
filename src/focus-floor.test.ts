@@ -57,8 +57,9 @@ describe("the keyboard-focus floor", () => {
 
   // The ring sits outside the element, on whatever ground its container
   // paints, so it is two bands: one of them has to show on each ground
-  // (WCAG 1.4.11). The grounds are the ones the markup uses, so a new one is
-  // measured without being listed here.
+  // (WCAG 1.4.11). The grounds are the ones the markup uses, so a new
+  // `bg-<token>` is measured without being listed here (not `bg-[#…]` or
+  // `bg-<token>/50`).
   it("reaches 3:1 on every ground the markup paints", () => {
     const colourIn = (property: string): Rgb => {
       const value = new RegExp(`(?<![\\w-])${property}:([^;]*)`).exec(floor!.body)?.[1] ?? "";
@@ -68,6 +69,13 @@ describe("the keyboard-focus floor", () => {
       return rgb!;
     };
     const bands = [colourIn("outline"), colourIn("box-shadow")];
+
+    // Both bands are drawn: the white one has a width, and the outline starts
+    // outside it rather than on top of it.
+    const spread = Number(/box-shadow:\s*0 0 0 (\d+)px/.exec(floor!.body)?.[1]);
+    const offset = Number(/outline-offset:\s*(\d+)px/.exec(floor!.body)?.[1]);
+    expect(spread, "the white band has no width").toBeGreaterThan(0);
+    expect(offset, "the outline covers the white band").toBeGreaterThanOrEqual(spread);
 
     const grounds = new Map<string, Rgb | undefined>();
     for (const file of readdirSync(resolve(process.cwd(), "src"), {
