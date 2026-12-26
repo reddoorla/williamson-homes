@@ -34,6 +34,7 @@
   --color-primary: #005a78;
   --color-dark: #333333;
   --color-secondary: #6d6a69;
+  --color-secondary-deep: #525050;
   --color-accent: #dee8eb;
   --color-teal: #407f82;
 
@@ -342,10 +343,17 @@ main > section.hero-band:first-child {
      `:where()` contributes ZERO specificity, so the whole selector weighs one
      pseudo-class and every authored `focus-visible:ring-*` utility still wins
      twice over: higher specificity AND a later cascade layer than `base`. Form
-     controls are deliberately absent — Field.svelte styles its own. */
+     controls are deliberately absent — Field.svelte styles its own.
+     The ring is two bands, white inside primary, because it lands on whatever
+     ground its container paints: primary alone was 1.00:1 on the sticky bar and
+     1.43:1 on the footer. The white band fills the outline's offset, so on a
+     white ground only the primary one shows. src/focus-floor.test.ts holds one
+     of the two at 3:1 on every solid ground; over a photo the two bands
+     contrast with each other. */
   :where(a, button, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--color-white);
   }
 
   a,

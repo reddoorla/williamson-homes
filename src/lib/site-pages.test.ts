@@ -93,4 +93,19 @@ describe("site-pages documents vs slice models", () => {
       }
     expect(stripped).toEqual([]);
   });
+
+  it("gives every anchor link a section on the same page to land on", () => {
+    const anchors: string[] = [];
+    const dangling: string[] = [];
+    for (const [uid, slices] of pages) {
+      const ids = new Set(slices.map((s) => s.primary?.section_id).filter(Boolean));
+      for (const s of slices.filter((s) => s.slice_type === "anchor_intro"))
+        for (const item of s.items ?? []) {
+          anchors.push(String(item.anchor));
+          if (!ids.has(item.anchor)) dangling.push(`${uid}: #${item.anchor}`);
+        }
+    }
+    expect(anchors, "anchor links checked").toContain("collab");
+    expect(dangling).toEqual([]);
+  });
 });

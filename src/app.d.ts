@@ -20,6 +20,7 @@ declare global {
         )[];
       }[];
       headerTone?: "light" | "dark";
+      headerFlat?: boolean;
     }
     // interface Platform {}
   }

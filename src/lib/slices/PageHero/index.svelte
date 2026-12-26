@@ -3,21 +3,18 @@
   import { isFilled, type Content } from "@prismicio/client";
   import WMark from "$lib/components/WMark.svelte";
   import WhButton from "$lib/components/WhButton.svelte";
+  import { heroHasPhoto, heroIsFlat, heroTone } from "$lib/header-tone";
   import { buttonsOf } from "$lib/links";
 
   let { slice }: { slice: Content.PageHeroSlice } = $props();
 
-  const dark = $derived(slice.primary.text_tone === "dark");
+  const dark = $derived(heroTone(slice.primary) === "dark");
   const groundClass = $derived(
     ({ photo: "bg-primary", primary: "bg-primary", teal: "bg-teal" } as const)[
       slice.primary.background ?? "photo"
     ] ?? "bg-primary",
   );
-  const hasPhoto = $derived(
-    slice.primary.background !== "teal" &&
-      slice.primary.background !== "primary" &&
-      isFilled.image(slice.primary.background_image),
-  );
+  const hasPhoto = $derived(heroHasPhoto(slice.primary));
   const buttons = $derived(buttonsOf(slice.items));
   const headingFirst = $derived(slice.primary.layout === "heading-first");
   const pinnedBottom = $derived(slice.primary.image_position === "bottom");
@@ -74,7 +71,7 @@
           <WhButton
             href={button.href}
             tone={dark ? "primary" : "light"}
-            flat={slice.primary.background === "teal"}
+            flat={heroIsFlat(slice.primary)}
           >
             {button.label}
           </WhButton>

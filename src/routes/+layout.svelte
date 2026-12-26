@@ -44,7 +44,7 @@
   Skip to main content
 </a>
 <div class="flex min-h-screen flex-col">
-  <SiteHeader tone={page.data.headerTone ?? "dark"} />
+  <SiteHeader tone={page.data.headerTone ?? "dark"} flat={page.data.headerFlat ?? false} />
 
   <main id="main-content" tabindex="-1" class="flex-1">
     {@render children?.()}
