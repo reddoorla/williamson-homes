@@ -272,8 +272,7 @@ test.describe("a phone screen too short for the stage", () => {
   test.use({ viewport: { width: 390, height: 664 }, reducedMotion: "no-preference" });
 
   test("about-us keeps the plain list, steps stacked in order", async ({ page }) => {
-    await page.goto("/dev/match/about-us");
-    await page.waitForLoadState("networkidle");
+    await gotoHydrated(page, "/dev/match/about-us");
     await expect(page.locator(`${SECTION}[data-pinning]`)).toHaveCount(0);
     const tops = await page
       .locator(`${SECTION} li`)

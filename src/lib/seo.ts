@@ -9,8 +9,8 @@ export const SITE_LOCALE = "en_US";
 
 /** Fallback meta description when a page has none. Empty = omit the tag,
  *  rather than repeat one generic line on every result. A page without its own
- *  description is still a defect: tests/smoke/titles-meta.spec.ts fails it, and
- *  so does the cockpit's nightly audit. */
+ *  description is still a defect: tests/smoke/titles-meta.spec.ts fails it on
+ *  the routes it lists, and so does the cockpit's nightly audit. */
 export const DEFAULT_DESCRIPTION = "";
 
 /** Fallback social-share card for pages with no `meta_image`. Empty = no

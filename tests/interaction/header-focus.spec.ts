@@ -65,6 +65,11 @@ test.describe("header focus in a real browser (inert is honoured here, not in js
       await page.keyboard.press("Tab");
       const next = page.locator('.wh-hero-header li:has(a[href="/projects"]) + li a');
       await expect(next).toBeFocused();
+      // A header that is sliding away is still partly in view, so let the slide
+      // finish before looking.
+      await header(page).evaluate((el) =>
+        Promise.allSettled(el.getAnimations({ subtree: true }).map((a) => a.finished)),
+      );
       await expect(next).toBeInViewport();
     },
   );

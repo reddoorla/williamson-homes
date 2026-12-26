@@ -10,8 +10,8 @@ import { createClient, linkResolver } from "$lib/prismicio";
 import type { RequestHandler } from "./$types";
 
 /** Prismic refusing what the link asked for: an unknown or expired token, or a
- *  document id it cannot find or parse. A misconfigured repository, an outage or
- *  a failed request is ours, not the link's, and still answers 500. */
+ *  document id it cannot find or parse. A missing repository, a failed request
+ *  or a response Prismic does not explain is not blamed on the link: 500. */
 const isBadLink = (err: unknown) =>
   (err instanceof ForbiddenError || err instanceof ParsingError || err instanceof NotFoundError) &&
   !(err instanceof RepositoryNotFoundError);

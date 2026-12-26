@@ -102,7 +102,8 @@ test("the page behind the open modal does not scroll", { tag: "@smoke" }, async 
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   const rested = await page.evaluate(() => (window as unknown as { __rested: number }).__rested);
-  await page.mouse.wheel(0, 200);
+  const LATER = 200;
+  await page.mouse.wheel(0, LATER);
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { __rested: number }).__rested), {
       message: "control: the page scrolls again once the modal is closed",
@@ -111,5 +112,7 @@ test("the page behind the open modal does not scroll", { tag: "@smoke" }, async 
 
   const scrolled = (await page.evaluate(() => window.scrollY)) - before;
   expect(scrolled, "the wheel after closing scrolled the page").toBeGreaterThan(0);
-  expect(scrolled, "the wheel over the open modal scrolled the page behind it").toBeLessThan(600);
+  expect(scrolled, "the wheel over the open modal scrolled the page behind it").toBeLessThanOrEqual(
+    LATER,
+  );
 });

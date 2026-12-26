@@ -14,8 +14,7 @@ test.describe("the phone menu slides like IX2 a-6/a-7", () => {
   test("drops from above with ease-in, and lifts away with ease-out, 500ms each way", async ({
     page,
   }) => {
-    await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await gotoHydrated(page, "/");
     await page.getByRole("button", { name: "Open menu" }).click();
     await page.waitForTimeout(250);
     const opening = (await offsetVh(page))!;
@@ -39,8 +38,7 @@ test.describe("the phone menu under reduced motion", () => {
   test.use({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
 
   test("appears in place with no slide", async ({ page }) => {
-    await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await gotoHydrated(page, "/");
     await page.getByRole("button", { name: "Open menu" }).click();
     await page.waitForTimeout(50);
     expect(Math.round((await offsetVh(page))!)).toBe(0);
@@ -99,8 +97,7 @@ for (const [width, shows] of [
     test(`the gallery ${shows ? "brings the header back" : "leaves the header away"} (IX2 e-35/e-36)`, async ({
       page,
     }) => {
-      await page.goto("/projects/pv-malaga-cove");
-      await page.waitForLoadState("networkidle");
+      await gotoHydrated(page, "/projects/pv-malaga-cove");
       const [galleryTop, galleryBottom] = await page.evaluate(() => {
         const gallery = document.querySelector("[data-wh-header-show]") as HTMLElement;
         const box = gallery.getBoundingClientRect();
