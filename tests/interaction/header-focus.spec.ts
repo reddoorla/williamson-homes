@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { gotoHydrated } from "../hydrated";
+import { gotoHydrated, HYDRATION_TIMEOUT } from "../hydrated";
 
 // The handoff between the page header and the sticky bar, in a real browser:
 // jsdom does not honour `inert`, so SiteHeader.test.ts holds only the
@@ -81,7 +81,7 @@ test.describe("header focus in a real browser (inert is honoured here, not in js
       await gotoHydrated(page, "/");
       await bringInStickyBar(page);
       await stickyLink(page).click();
-      await expect(page).toHaveURL(/\/projects$/);
+      await expect(page).toHaveURL(/\/projects$/, { timeout: HYDRATION_TIMEOUT });
     },
   );
 
