@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { gotoHydrated } from "../hydrated";
 
 const SECTION = "[data-slice-type=process_steps]";
 
@@ -171,12 +172,8 @@ test.describe("the steps stage pins while its track scrolls", () => {
     "halfway down the track, the steps' heading is on screen",
     { tag: "@smoke" },
     async ({ page }) => {
-      await page.goto("/dev/match/home");
-      // Hydration sets data-pinning; the dev server can take a while to get there.
-      await page.waitForLoadState("networkidle");
-      await expect(page.locator(`${SECTION}[data-pinning]`).first()).toBeAttached({
-        timeout: 15_000,
-      });
+      await gotoHydrated(page, "/dev/match/home");
+      await expect(page.locator(`${SECTION}[data-pinning]`).first()).toBeAttached();
       const track = page.locator(`${SECTION} .wh-steps-track`).first();
       // Non-vacuity, asked of the page's own lengths rather than a constant, so
       // a faster or slower scroll cannot turn it red: halfway down the track,
@@ -212,8 +209,7 @@ test.describe("the steps stay a plain list under reduced motion", () => {
   test.use({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
 
   test("no pinning, every step's text visible", { tag: "@smoke" }, async ({ page }) => {
-    await page.goto("/dev/match/home");
-    await page.waitForLoadState("networkidle");
+    await gotoHydrated(page, "/dev/match/home");
     const pinned = page.locator(`${SECTION}[data-pinning]`);
     await expect(pinned).toHaveCount(0);
     // Read the page a reduced-motion visitor loads, before the control below

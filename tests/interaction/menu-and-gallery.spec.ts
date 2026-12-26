@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { gotoHydrated } from "../hydrated";
 
 const offsetVh = (page: Page) =>
   page.evaluate(() => {
@@ -49,8 +50,7 @@ test.describe("the phone menu under reduced motion", () => {
     "opens as a named dialog, and Close or Escape hands focus back to the menu button",
     { tag: "@smoke" },
     async ({ page }) => {
-      await page.goto("/");
-      await page.waitForLoadState("networkidle");
+      await gotoHydrated(page, "/");
       await page.getByRole("button", { name: "Open menu" }).click();
       const menu = page.getByRole("dialog", { name: "Menu", exact: true });
       await expect(menu).toBeVisible();

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { HYDRATION_TIMEOUT } from "../hydrated";
 
 // THE SCROLL REVEAL'S HIDDEN STATE BELONGS TO THE FIRST PAINT.
 //
@@ -57,17 +58,27 @@ const HIDDEN_PROPERTIES = (() => {
  *
  *  The element reference is captured once and held: animateIn REMOVES
  *  `data-reveal` the moment it reveals, so re-querying each frame would stop
- *  tracking exactly when the interesting part happens. */
+ *  tracking exactly when the interesting part happens.
+ *
+ *  The trace ends 1000ms after animateIn is finished with the element: marker
+ *  gone and its inline opacity released. Never on a clock from page load, which
+ *  a slow hydration outruns, ending the trace mid-fade. */
 async function traceFirstRevealTarget(page: Page) {
   await page.addInitScript(() => {
-    const w = window as unknown as { __trace: number[] };
+    const w = window as unknown as { __trace: number[]; __traceDone: boolean };
     w.__trace = [];
-    let held: Element | null = null;
-    const t0 = performance.now();
+    w.__traceDone = false;
+    let held: HTMLElement | null = null;
+    let releasedAt: number | null = null;
     const tick = () => {
-      held ??= document.querySelector("[data-reveal]");
-      if (held) w.__trace.push(Number(getComputedStyle(held).opacity));
-      if (performance.now() - t0 < 4000) requestAnimationFrame(tick);
+      held ??= document.querySelector<HTMLElement>("[data-reveal]");
+      if (held) {
+        w.__trace.push(Number(getComputedStyle(held).opacity));
+        if (!held.hasAttribute("data-reveal") && held.style.opacity === "")
+          releasedAt ??= performance.now();
+      }
+      if (releasedAt !== null && performance.now() - releasedAt >= 1000) w.__traceDone = true;
+      else requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   });
@@ -130,6 +141,7 @@ test(
 test("with scripting on, it is hidden on the first frame and never flashes", async ({
   browser,
 }) => {
+  test.setTimeout(HYDRATION_TIMEOUT + 30_000);
   const context = await browser.newContext({ reducedMotion: "no-preference" });
   try {
     const page = await context.newPage();
@@ -138,12 +150,9 @@ test("with scripting on, it is hidden on the first frame and never flashes", asy
 
     await expect
       .poll(
-        () =>
-          page.evaluate(() => {
-            const t = (window as unknown as { __trace: number[] }).__trace;
-            return t.length > 5 && t[t.length - 1] === 1;
-          }),
-        { timeout: 10_000, message: `${FIXTURE}: the reveal never completed` },
+        () => page.evaluate(() => (window as unknown as { __traceDone: boolean }).__traceDone),
+        // Hydration, then the 2.4s fade, its release, and the trace's last 1s.
+        { timeout: HYDRATION_TIMEOUT + 10_000, message: `${FIXTURE}: the reveal never completed` },
       )
       .toBe(true);
 
@@ -151,6 +160,7 @@ test("with scripting on, it is hidden on the first frame and never flashes", asy
       () => (window as unknown as { __trace: number[] }).__trace,
     );
 
+    expect(trace.length, "frames sampled").toBeGreaterThan(5);
     // Hidden from the very first frame the element exists in — this is the
     // assertion that the CSS hidden state is genuinely in force in the browser,
     // and not merely present in the source file.

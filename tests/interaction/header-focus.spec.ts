@@ -1,85 +1,95 @@
 import { expect, test, type Page } from "@playwright/test";
+import { gotoHydrated } from "../hydrated";
 
-const PAGE = "/dev/match/home";
+// The handoff between the page header and the sticky bar, in a real browser:
+// jsdom does not honour `inert`, so SiteHeader.test.ts holds only the
+// mechanism. Focus lost to an off-screen or inert link is what these catch.
+// Every scroll position is taken from the page's own hero, and every wait is on
+// a state the scroll produces.
+const header = (page: Page) => page.locator("header[data-tone]");
+const headerLink = (page: Page) => page.locator('.wh-hero-header a[href="/projects"]');
+const stickyBar = (page: Page) => page.locator(".wh-sidekick");
+const stickyLink = (page: Page) => page.locator('.wh-sidekick a[href="/projects"]');
 
-async function scrollTo(page: Page, y: number) {
-  await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), y);
-  await page.waitForTimeout(150);
+const scrollTo = (page: Page, y: number) =>
+  page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), y);
+
+/** `screens` viewport heights below the bottom of the hero. */
+const belowHero = (page: Page, screens: number) =>
+  page.evaluate((screens) => {
+    const hero = document.querySelector("#main-content [data-wh-hero]")!;
+    return hero.getBoundingClientRect().bottom + window.scrollY + screens * window.innerHeight;
+  }, screens);
+
+async function scrollPastHero(page: Page) {
+  await scrollTo(page, await belowHero(page, 1.5));
+  await expect(header(page), "the page has scrolled past the hero").toHaveAttribute(
+    "data-hero-out",
+    "",
+  );
 }
 
-const focused = (page: Page) =>
-  page.evaluate(() => {
-    const el = document.activeElement as HTMLElement | null;
-    return {
-      href: el?.getAttribute("href") ?? null,
-      inHeader: !!el?.closest(".wh-hero-header"),
-      inSidekick: !!el?.closest(".wh-sidekick"),
-      top: el ? Math.round(el.getBoundingClientRect().top) : null,
-    };
-  });
+/** The sticky bar comes in when the visitor scrolls back up, below the hero. */
+async function bringInStickyBar(page: Page) {
+  await scrollPastHero(page);
+  await scrollTo(page, await belowHero(page, 1));
+  await expect(stickyBar(page)).toHaveAttribute("aria-hidden", "false");
+}
 
 test.describe("header focus in a real browser (inert is honoured here, not in jsdom)", () => {
   test.use({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
 
-  test("a focused sticky-bar link hands focus to the same header link when the header returns", async ({
-    page,
-  }) => {
-    await page.goto(PAGE);
-    await page.waitForLoadState("networkidle");
-    await scrollTo(page, 2600);
-    await scrollTo(page, 2300);
-    const sticky = page.locator('.wh-sidekick a[href="/projects"]');
-    await expect(sticky).toBeVisible();
-    await sticky.focus();
-    await scrollTo(page, 0);
-    const now = await focused(page);
-    expect(now).toMatchObject({ href: "/projects", inHeader: true });
-  });
+  test(
+    "a focused sticky-bar link hands focus to the same header link when the header returns",
+    { tag: "@smoke" },
+    async ({ page }) => {
+      await gotoHydrated(page, "/");
+      await bringInStickyBar(page);
+      await stickyLink(page).focus();
+      await expect(stickyLink(page)).toBeFocused();
+      await scrollTo(page, 0);
+      await expect(headerLink(page)).toBeFocused();
+    },
+  );
 
-  test("a focused header link keeps focus, and stays on screen, when the page scrolls past the hero", async ({
-    page,
-  }) => {
-    await page.goto(PAGE);
-    await page.waitForLoadState("networkidle");
-    const link = page.locator('.wh-hero-header a[href="/projects"]');
-    await link.focus();
-    await scrollTo(page, 2000);
-    const now = await focused(page);
-    expect(now.href).toBe("/projects");
-    expect(now.top).toBeGreaterThanOrEqual(0);
-  });
+  test(
+    "a focused header link keeps focus, and stays on screen, when the page scrolls past the hero",
+    { tag: "@smoke" },
+    async ({ page }) => {
+      await gotoHydrated(page, "/");
+      await headerLink(page).focus();
+      await expect(headerLink(page)).toBeFocused();
+      await scrollPastHero(page);
+      // Tab goes to the next header link only if the header still holds focus:
+      // from an inert header it would leave for the page.
+      await page.keyboard.press("Tab");
+      const next = page.locator('.wh-hero-header li:has(a[href="/projects"]) + li a');
+      await expect(next).toBeFocused();
+      await expect(next).toBeInViewport();
+    },
+  );
 
-  test("a mouse click on a sticky-bar link navigates (nothing covers the bar)", async ({
-    page,
-  }) => {
-    await page.goto(PAGE);
-    await page.waitForLoadState("networkidle");
-    await scrollTo(page, 2600);
-    await scrollTo(page, 2300);
-    const sticky = page.locator('.wh-sidekick a[href="/projects"]');
-    await expect(sticky).toBeVisible();
-    const box = (await sticky.boundingBox())!;
-    const hit = await page.evaluate(
-      ([x, y]) => document.elementFromPoint(x, y)?.closest("a")?.closest(".wh-sidekick") !== null,
-      [box.x + box.width / 2, box.y + box.height / 2],
-    );
-    expect(hit).toBe(true);
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    await expect(page).toHaveURL(/\/projects$/);
-  });
+  test(
+    "a mouse click on a sticky-bar link navigates (nothing covers the bar)",
+    { tag: "@smoke" },
+    async ({ page }) => {
+      await gotoHydrated(page, "/");
+      await bringInStickyBar(page);
+      await stickyLink(page).click();
+      await expect(page).toHaveURL(/\/projects$/);
+    },
+  );
 
-  test("a pointer-focused header link (ctrl-click) does not pin the header", async ({ page }) => {
-    await page.goto(PAGE);
-    await page.waitForLoadState("networkidle");
-    await page.locator('.wh-hero-header a[href="/projects"]').click({ modifiers: ["Control"] });
-    await scrollTo(page, 2500);
-    await expect
-      .poll(() =>
-        page.evaluate(
-          () =>
-            (document.querySelector(".wh-hero-header") as HTMLElement).getBoundingClientRect().top,
-        ),
-      )
-      .toBeLessThan(0);
-  });
+  test(
+    "a pointer-focused header link (ctrl-click) does not pin the header, and the hidden header takes no focus",
+    { tag: "@smoke" },
+    async ({ page }) => {
+      await gotoHydrated(page, "/");
+      await headerLink(page).click({ modifiers: ["Control"] });
+      await scrollPastHero(page);
+      await expect(headerLink(page)).not.toBeInViewport();
+      await headerLink(page).evaluate((a: HTMLElement) => a.focus());
+      await expect(headerLink(page)).not.toBeFocused();
+    },
+  );
 });

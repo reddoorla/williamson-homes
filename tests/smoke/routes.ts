@@ -10,11 +10,14 @@
 // the repository name — mirroring `isPlaceholderRepo` in src/lib/prismicio.ts
 // and the entries() prerender guard in the home route. The moment a fork wires
 // a real Prismic repo in prismic.config.json, the same entry expects 200
-// with zero edits. The hydration marker `footer` is the shared layout footer,
-// present on every page including the error page.
+// with zero edits. The hydration marker is the shared layout footer, present on
+// every page including the error page, under the `data-hydrated` the root layout
+// sets once the client bundle runs: `footer` alone is in the server's HTML, so
+// it passed on a page whose script never loaded.
 
 // Playwright runs this file as native ESM in Node, where JSON imports require
 // the explicit attribute (unlike Vite-bundled src/lib/prismicio.ts).
+import { HYDRATED } from "../hydrated.ts";
 import prismicConfig from "../../prismic.config.json" with { type: "json" };
 
 export type SmokeRoute = {
@@ -70,15 +73,15 @@ const SITE_PATHS: Array<[string, string]> = [
 const STATIC_PATHS: Array<[string, string]> = [["/privacy", "privacy policy"]];
 
 export const smokeRoutes: SmokeRoute[] = [
-  ...STATIC_PATHS.map(([path, name]) => ({ path, name, hydrationMarker: "footer" })),
+  ...STATIC_PATHS.map(([path, name]) => ({ path, name, hydrationMarker: `${HYDRATED} footer` })),
   ...SITE_PATHS.map(([path, name]) =>
     isPlaceholderRepo
       ? {
           path,
           name: `${name} — placeholder repo, expecting 404`,
-          hydrationMarker: "footer",
+          hydrationMarker: `${HYDRATED} footer`,
           expectStatus: 404,
         }
-      : { path, name, hydrationMarker: "footer" },
+      : { path, name, hydrationMarker: `${HYDRATED} footer` },
   ),
 ];

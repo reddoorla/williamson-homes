@@ -1,4 +1,5 @@
 import { test, expect, type Page, type ConsoleMessage } from "@playwright/test";
+import { HYDRATION_TIMEOUT } from "../hydrated";
 import { smokeRoutes } from "./routes";
 
 // Console messages we don't care about. Add patterns here only after seeing them
@@ -58,7 +59,7 @@ for (const route of smokeRoutes) {
         await expect(
           page.locator(route.hydrationMarker),
           `hydration marker "${route.hydrationMarker}" on ${route.path}`,
-        ).toBeVisible();
+        ).toBeVisible({ timeout: HYDRATION_TIMEOUT });
       }
       expect(errors, `console errors on ${route.path}`).toEqual([]);
     },

@@ -1075,3 +1075,21 @@ A belief corrected on the way: with `content-type: text/plain` and no `Origin` h
 Not done: the handler still only `console.warn`s. `docs/security.md` has said "Before launch, replace the `console.warn` with a forwarder" since the template, and on prerendered pages the policy ships as a `<meta>` tag, where `report-uri` does nothing, so few reports can arrive at all (F02-27). reddoorla/williamson-construction-co#104 is the same fix. The starter's copy is slice F01's.
 
 The PR goes into `staging`; production changes only when the operator merges the promotion.
+
+## 2026-12-26 — Browser tests that could pass without testing, and three small fixes (#25, #26, #27, #28, #33, #69, #83, #87, #93)
+
+Most of this branch is tests that were green for the wrong reason. The shared cause was `networkidle`: it says the network went quiet, not that Svelte has attached its handlers, so a click or a Tab could land on server-rendered markup and do nothing. The layout now sets `data-hydrated` on `<html>` in `onMount`, and `tests/hydrated.ts` waits for it. The "Close after the links" control showed why it matters: with `networkidle` it went red once under load on correct code, and with the marker it passed.
+
+**Smoke marker (#25).** Every route's "hydration proof" was the server-rendered footer, so the smoke test passed with the client bundle dead. The marker now needs `data-hydrated`. **Header focus (#26)** ran only nightly. It is rewritten on `/`, four tests in the `@smoke` tier, so it blocks a merge. **Reveal without JS (#27)** stopped its trace on a 4000ms clock from document start; it now stops one second after the reveal is released, so a slow hydration cannot cut it mid-fade. **Modal scroll lock (#28)** waits for `scrollend` after a real wheel. The first version failed on correct code (796px against a limit of 600px) because opening the modal scrolls its trigger into view; it now measures from the position just before the wheel.
+
+**The steps and the phone menu (#33)** asked which mutations the three smoke tests really catch. Five product breaks turn them red (pinning forced on, no reduced-motion listener, an empty `afterNavigate`, unguarded `h3` opacity, a menu that does not trap focus) and three harmless changes stay green (a renamed body class, `data-autofocus` on the dialog, Close placed after the links). The `h3` mutation first looked red only because the dev server had not started; that is not evidence, and it was rerun until the assertion itself failed.
+
+**Titles and descriptions (#87).** The regex stopped at the first `>`, so a description containing one was cut short, and two titles differing only in spaces or case counted as different. Both are fixed, and the parser has its own self-test.
+
+**Unsplash images (#69).** `imgix()` sets `auto=format`, but a source URL that already carried `fm=jpg` kept it, and `fm` wins. On the Unsplash host `fm` is now dropped, so a browser gets AVIF or WebP. **The privacy test title (#83)** no longer says legal review is outstanding.
+
+**Preview links (#93).** `/api/preview?token=x&documentId=foo` answered 500 on staging. A token or document id Prismic refuses now answers 400. A missing repository still throws, because that is our misconfiguration and not the visitor's.
+
+A belief corrected: `tests/smoke/routes.ts` looks like Playwright-only code, but `scripts/placeholder-hatch.test.ts` loads it in plain Node, where an import without its `.ts` extension fails. The full unit suite caught that; a run of only the touched tests did not.
+
+Landed on `staging`. Production waits for the operator's promotion.
