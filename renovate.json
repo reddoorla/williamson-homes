@@ -1,4 +1,12 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>reddoorla/.github:renovate-config"]
+  "extends": ["github>reddoorla/.github:renovate-config"],
+  "packageRules": [
+    {
+      "description": "staging-sync.yml calls the shared workflow at @main on purpose, so a fix there needs no PR here. Do not pin it.",
+      "matchManagers": ["github-actions"],
+      "matchPackageNames": ["reddoorla/reddoor-maintenance"],
+      "enabled": false
+    }
+  ]
 }
