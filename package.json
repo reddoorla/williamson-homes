@@ -18,7 +18,7 @@
     "test:unit": "vitest run",
     "test:unit:watch": "vitest",
     "test:smoke": "playwright install chromium && playwright test --grep @smoke",
-    "test:nightly": "playwright test tests/interaction/steps-stage.spec.ts tests/interaction/menu-and-gallery.spec.ts tests/interaction/header-focus.spec.ts tests/interaction/reveal-no-js.spec.ts",
+    "test:nightly": "playwright test tests/interaction/steps-stage.spec.ts tests/interaction/menu-and-gallery.spec.ts tests/interaction/reveal-no-js.spec.ts",
     "test:scaffold": "playwright test --grep-invert @smoke",
     "test:e2e": "playwright test",
     "test:a11y": "reddoor-maint audit --only a11y --fail-on-violations",

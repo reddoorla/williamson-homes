@@ -83,28 +83,36 @@ test("it keeps its side gutter instead of overflowing on a narrow screen", async
   expect(box.x + box.width, "right edge inside the viewport").toBeLessThanOrEqual(layoutWidth - 8);
 });
 
-test("the page behind the open modal does not scroll", async ({ page }) => {
+test("the page behind the open modal does not scroll", { tag: "@smoke" }, async ({ page }) => {
   await page.goto(FIXTURES, { waitUntil: "domcontentloaded" });
-
-  // The fixtures page is far taller than the viewport, so a wheel over it moves
-  // the document — that is the control for this measurement.
-  await page.mouse.move(200, 300);
-  await page.mouse.wheel(0, 600);
-  await expect
-    .poll(() => page.evaluate(() => window.scrollY), {
-      message: "control: the page scrolls at all before the modal is opened",
-    })
-    .toBeGreaterThan(0);
-
-  await page.evaluate(() => window.scrollTo(0, 0));
   const dialog = await openModal(page);
-  await expect(dialog).toBeVisible();
 
+  // Not scrolling leaves nothing to wait for, so the wheel that must do nothing
+  // is followed by one that must do something. The browser handles them in
+  // order, so once the second has scrolled the page and come to rest, the first
+  // has been handled too, and any distance it moved the page is in the total.
   const before = await page.evaluate(() => window.scrollY);
+  await page.evaluate(() => {
+    const w = window as unknown as { __rested: number };
+    w.__rested = 0;
+    document.addEventListener("scrollend", () => w.__rested++);
+  });
   await page.mouse.move(200, 300);
   await page.mouse.wheel(0, 600);
-  await page.waitForTimeout(300);
-  const after = await page.evaluate(() => window.scrollY);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  const rested = await page.evaluate(() => (window as unknown as { __rested: number }).__rested);
+  const LATER = 200;
+  await page.mouse.wheel(0, LATER);
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __rested: number }).__rested), {
+      message: "control: the page scrolls again once the modal is closed",
+    })
+    .toBeGreaterThan(rested);
 
-  expect(after, `document scrolled ${before} → ${after} behind the open modal`).toBe(before);
+  const scrolled = (await page.evaluate(() => window.scrollY)) - before;
+  expect(scrolled, "the wheel after closing scrolled the page").toBeGreaterThan(0);
+  expect(scrolled, "the wheel over the open modal scrolled the page behind it").toBeLessThanOrEqual(
+    LATER,
+  );
 });

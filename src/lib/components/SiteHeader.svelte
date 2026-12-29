@@ -6,9 +6,12 @@
   import { ix2EaseIn, ix2EaseOut } from "$lib/easing";
   import { NAV_LINKS } from "$lib/contact";
 
-  type Props = { tone?: "light" | "dark" };
+  /** `flat`: the header opens on a ground where white text has no contrast to
+   *  spare, so its nav links and menu button do not fade on hover (as WhButton's
+   *  `flat`). The logo, a graphic, still does. */
+  type Props = { tone?: "light" | "dark"; flat?: boolean };
 
-  let { tone = "dark" }: Props = $props();
+  let { tone = "dark", flat = false }: Props = $props();
 
   const NO_HERO_BOTTOM = 120;
 
@@ -147,7 +150,9 @@
               class="wh-link wh-hover-fade mx-2 block p-2 whitespace-nowrap {i ===
               NAV_LINKS.length - 1
                 ? 'mr-0'
-                : ''} {tone === 'light' ? 'text-white' : 'text-primary'}"
+                : ''} {tone === 'light' ? 'text-white' : 'text-primary'} {flat
+                ? '[--wh-hover-opacity:1]'
+                : ''}"
             >
               {link.label}
             </a>
@@ -159,7 +164,9 @@
   <button
     bind:this={menuButton}
     type="button"
-    class="wh-hamburger pointer-events-auto absolute top-6 right-8 block h-8 w-8 transition-opacity duration-200 ease-[ease] hover:opacity-[.66] md:hidden"
+    class="wh-hamburger pointer-events-auto absolute top-6 right-8 block h-8 w-8 transition-opacity duration-200 ease-[ease] md:hidden {flat
+      ? ''
+      : 'hover:opacity-[.66]'}"
     aria-label="Open menu"
     aria-controls={menuOpen ? "wh-menu" : undefined}
     aria-expanded={menuOpen}

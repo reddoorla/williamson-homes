@@ -1022,6 +1022,8 @@ Review round 2 (Opus, three lenses, the six PRs at once) found minors and nits o
 
 ## 2026-11-21 — Unsplash photos are allowed by the CSP and sized like Prismic's (#68, `claude/unsplash-img-src` into `staging`)
 
+> Superseded in part by 2026-12-26 — Correction: `fm=jpg` never stopped AVIF.
+
 Every Prismic image field has an Unsplash tab, and a photo picked there is served from `images.unsplash.com`, not `images.prismic.io`. This site's `img-src` did not allow that host, so the first photo an editor picked from that tab would have rendered as its alt text alone: no warning in Prismic, `naturalWidth` 0 in the browser. Beachfront shipped exactly that on 11-20 (an article hero showed only its alt text), and the fleet audit that followed (reddoor-workspace `audits/2026-11-20-unsplash-csp-fleet-gap/report.md`) found five sites with the same gap, this one among them. Nothing here was broken yet; the live williamson-homes.com homepage carried no Unsplash URL when I re-read its `img-src` at 10:08am PT.
 
 The change is reddoorla/beachfront-dentistry#152 ported: the host in `sveltekit.config.js`'s `img-src`, a kit-config test that reads the options kit actually receives, and `imgix()`/`srcset()` widened from Prismic-only to Prismic or Unsplash, because a picked Unsplash URL carries no width and serves the full original. Unsplash is imgix-backed, so the same `w`/`auto` params apply; Beachfront's hero went from 1,545,274 B to 565,435 B. `isPrismicImageUrl` is unchanged, so an Unsplash og:image still goes out as stored.
@@ -1075,3 +1077,51 @@ A belief corrected on the way: with `content-type: text/plain` and no `Origin` h
 Not done: the handler still only `console.warn`s. `docs/security.md` has said "Before launch, replace the `console.warn` with a forwarder" since the template, and on prerendered pages the policy ships as a `<meta>` tag, where `report-uri` does nothing, so few reports can arrive at all (F02-27). reddoorla/williamson-construction-co#104 is the same fix. The starter's copy is slice F01's.
 
 The PR goes into `staging`; production changes only when the operator merges the promotion.
+
+## 2026-12-26 — Text and focus rings that dropped below AA on hover, on focus or in the CMS (#22, #23, #24, #29, #30, #31, #34)
+
+**One ring could not show on every ground (#24).** The focus outline was the primary blue everywhere: 1.00:1 on the sticky bar, 1.43:1 on the footer. It now has a white band inside the blue one, so one of the two shows on every solid ground, and over a photo the two contrast with each other.
+
+**Hover fades.** A fade that passes on white can fail elsewhere. The paired primary button was clamped to .85 against white only and came to 4.21:1 on Statement's light ground (#23); it is now .90, which gives 4.66:1. On Contact, white nav links on teal are 4.59:1 at rest, so any fade fails (3.57:1 at .8): over a teal hero the nav links and the menu button no longer fade (#34). The operator approved the .90 fade.
+
+**A CMS choice that hid the text (#22).** A PageHero with dark text on a solid ground drew 1.00:1 (primary) or 1.67:1 (teal). Dark text now applies only when the hero shows a photo, and the header reads its tone from the same helper, so the two cannot disagree.
+
+**Let's Talk (#30)** sets its heading over a photo, where axe reports "cannot tell" and nothing gated it. The heading is now `#525050`, a shade the operator approved. Measured on production builds at the darkest photo pixel behind it, contrast went from 4.30 to 6.41 at 1280 wide, 4.17 to 6.23 at 900 and 3.73 to 5.56 at 390.
+
+**The tests that should have seen this (#31, #29).** The contrast helpers in `site-slices.test.ts` skipped any colour class that was not a plain hex token and quietly measured an ancestor's colour instead. The stricter helpers `CtaBanner.test.ts` and `Field.test.ts` each kept a copy of now live in one file, `src/test-support/paint.ts`, and a class they cannot resolve fails the test. About Us's three anchor links are now checked against real section ids; that test was green on the old code, because it adds coverage and fixes no defect.
+
+Review round 1 found three guards that a break could slip past, and each is closed: the loader and layout hand-off of the Contact fix (dropping either left every test green), a focus ring whose white band has no width or is covered by the outline, and a colour written as a CSS variable. Twenty mutations were run in all: nineteen red, and one that was meant to stay green (a new hex value for teal) did.
+
+Landed on `staging`. Production waits for the operator's promotion.
+
+## 2026-12-26 — Browser tests that could pass without testing, and three small fixes (#25, #26, #27, #28, #33, #69, #83, #87, #93)
+
+> Superseded in part by 2026-12-26 — Correction: `fm=jpg` never stopped AVIF.
+
+Most of this branch is tests that could be green for the wrong reason. Several waited on `networkidle`, which says the network went quiet, not that Svelte has attached its handlers, so a click or a Tab could land on server-rendered markup and do nothing. The layout now sets `data-hydrated` on `<html>` in `onMount`, and `tests/hydrated.ts` waits for it. The "Close after the links" control showed why it matters: with `networkidle` it went red once under load on correct code, and with the marker it passed.
+
+**Smoke marker (#25).** Every route's "hydration proof" was the server-rendered footer, so the smoke test passed with the client bundle dead. The marker now needs `data-hydrated`. **Header focus (#26)** ran only nightly. It is rewritten on `/`, four tests in the `@smoke` tier, so it blocks a merge. Review round 1 read a weakening in the rewrite: the on-screen check could look while a wrongly departing header was still partly in view, and pass. In the one run tried without a wait the break was caught anyway, so the hole is a matter of timing, not a reproduced pass; the test now waits for the header's transitions to finish. **Reveal without JS (#27)** stopped its trace on a 4000ms clock from document start; it now stops one second after the reveal is released, so a slow hydration cannot cut it mid-fade. **Modal scroll lock (#28)** waits for `scrollend` after a real wheel. The first version failed on correct code (796px against a limit of 600px) because opening the modal scrolls its trigger into view; it now measures from the position just before the wheel, and allows no more than the second wheel's own 200px.
+
+**The steps and the phone menu (#33)** asked which mutations two smoke tests really catch. Five product breaks turn them red (pinning forced on, no reduced-motion listener, an empty `afterNavigate`, unguarded `h3` opacity, a menu that does not trap focus) and three harmless changes stay green (a renamed body class, `data-autofocus` on the dialog, Close placed after the links). The `h3` mutation first looked red only because the dev server had not started; that is not evidence, and it was rerun until the assertion itself failed.
+
+**Titles and descriptions (#87).** The regex stopped at the first `>`, so a description containing one was cut short, and two titles differing only in spaces or case counted as different. Both are fixed, and the parser has its own self-test.
+
+**Unsplash images (#69).** `imgix()` sets `auto=format`, but a source URL that already carried `fm=jpg` kept it, and `fm` wins. On the Unsplash host `fm` is now dropped, so an image built by `imgix()` can be AVIF or WebP. The page slices use `PrismicImage`, which builds its own URL and keeps `fm`; no published page has an Unsplash image today. **The privacy test title (#83)** no longer says legal review is outstanding.
+
+**Preview links (#93).** `/api/preview?token=x&documentId=foo` answered 500 on staging. A token or document id Prismic refuses now answers 400. A missing repository still throws, because that is our misconfiguration and not the visitor's.
+
+A belief corrected: `tests/smoke/routes.ts` looks like Playwright-only code, but `scripts/placeholder-hatch.test.ts` loads it in plain Node, where an import without its `.ts` extension fails. The full unit suite caught that; a run of only the touched tests did not.
+
+Landed on `staging`. Production waits for the operator's promotion.
+
+## 2026-12-26 — Correction: `fm=jpg` never stopped AVIF, so the Unsplash change is taken out (#69)
+
+The entry above says a stored `fm=jpg` beats `auto=format` on Unsplash images. It does not, and the 2026-11-21 entry that first said so is wrong too. I had taken the claim from the issue without measuring it. Measured today on the issue's own photo at `w=1920`, asking for AVIF:
+
+| Query                                | Served | Bytes   |
+| ------------------------------------ | ------ | ------- |
+| `fm=jpg` with `auto=format,compress` | AVIF   | 565,259 |
+| no `fm`, with `auto=format,compress` | AVIF   | 565,259 |
+| `fm=jpg` alone (the control)         | JPEG   | 672,453 |
+
+`imgix()` always sets `auto`, so these images were already served as AVIF or WebP. The deleted `fm` changed nothing a visitor receives, so the code and its three tests are gone and `imgix()` is as it was. Two workers found the same on other sites the same day (reddoorla/williamson-construction-co#66 and reddoorla/29-navy#125). The control matters: without `auto`, `fm=jpg` really does return a JPEG, which is what made the claim look right.

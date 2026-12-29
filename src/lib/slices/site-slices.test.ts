@@ -1,7 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render } from "@testing-library/svelte";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 
 import FeaturedProjects from "./FeaturedProjects/index.svelte";
 import ProjectList from "./ProjectList/index.svelte";
@@ -9,9 +7,12 @@ import PageHero from "./PageHero/index.svelte";
 import TeamContacts from "./TeamContacts/index.svelte";
 import Statement from "./Statement/index.svelte";
 import AnchorIntro from "./AnchorIntro/index.svelte";
+import ImageCards from "./ImageCards/index.svelte";
+import LetsTalk from "./LetsTalk/index.svelte";
 import ProcessSteps from "./ProcessSteps/index.svelte";
 import Timeline from "./Timeline/index.svelte";
 import type { ProjectCard } from "$lib/projects";
+import { expectLegible, own, ground, painted } from "../../test-support/paint";
 
 afterEach(() => cleanup());
 
@@ -43,56 +44,12 @@ const hrefs = (container: HTMLElement) =>
 const projectHrefs = (links: Element[]) =>
   links.map((a) => a.getAttribute("href") ?? "").filter((href) => /^\/projects\/[^/]+$/.test(href));
 
-/** The theme's colours, read from app.css's @theme block. */
-const THEME: Record<string, string> = (() => {
-  const css = readFileSync(resolve(process.cwd(), "src/app.css"), "utf8");
-  const body = /@theme\s*\{([\s\S]*?)\n\}/.exec(css)?.[1] ?? "";
-  const out: Record<string, string> = {};
-  for (const m of body.matchAll(/--color-([a-z0-9-]+):\s*(#[0-9a-f]{6}|white|black)\s*;/gi)) {
-    out[m[1]] = m[2] === "white" ? "#ffffff" : m[2] === "black" ? "#000000" : m[2];
-  }
-  return out;
-})();
-
-/** WCAG 2.x contrast between two #rrggbb values. */
-function contrast(a: string, b: string): number {
-  const luminance = (hex: string) => {
-    const [r, g, bl] = [1, 3, 5].map((i) => {
-      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
-  };
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-}
-
-/** The nearest theme token in a `<prefix>-<token>` class on the element or an
- *  ancestor: what it is painted in. */
-const painted = (el: Element | null, prefix: string): string | undefined =>
-  el
-    ? ((el.getAttribute("class") ?? "")
-        .split(/\s+/)
-        .map((c) => new RegExp(`^${prefix}-([a-z0-9-]+)$`).exec(c)?.[1])
-        .find((token) => token !== undefined && token in THEME) ??
-      painted(el.parentElement, prefix))
-    : undefined;
-
 /** Whether the element fixes or caps its own height, at any breakpoint. */
 const fixesHeight = (el: Element | null) =>
   (el?.getAttribute("class") ?? "")
     .split(/\s+/)
     .map((c) => c.split(":").pop() ?? "")
     .some((u) => /^(max-)?h-(?!(auto|none|fit|max|min)$)/.test(u));
-
-const expectLegible = (el: Element, where: string) => {
-  const [fg, bg] = [painted(el, "text"), painted(el, "bg")];
-  expect(fg && bg, `${el.textContent?.trim()} on ${where} is unmeasured`).toBeTruthy();
-  expect(
-    contrast(THEME[fg!], THEME[bg!]),
-    `${el.textContent?.trim()} on ${where}: ${fg} on ${bg}`,
-  ).toBeGreaterThanOrEqual(4.5);
-};
 
 describe("FeaturedProjects", () => {
   it("links the chosen projects, in order, and not the others", () => {
@@ -164,19 +121,35 @@ describe("PageHero", () => {
   });
 
   it("drops the photo on a solid ground, and keeps the heading and buttons legible on it", () => {
-    const grounds: Record<string, string | undefined> = {};
-    for (const background of ["primary", "teal"]) {
-      const { container, getByRole, unmount } = render(PageHero, {
-        props: { slice: slice("page_hero", { ...base, background }, [call]) },
+    const grounds: Record<string, unknown> = {};
+    for (const background of ["primary", "teal"])
+      for (const text_tone of ["light", "dark"]) {
+        const { container, getByRole, unmount } = render(PageHero, {
+          props: { slice: slice("page_hero", { ...base, background, text_tone }, [call]) },
+        });
+        const where = `the ${background} ground, text_tone ${text_tone}`;
+        expect(photo(container)).toBeNull();
+        const heading = getByRole("heading", { level: 1 });
+        grounds[background] = ground(heading)?.rgb;
+        expectLegible(heading, where);
+        expectLegible(getByRole("link", { name: "Call Us" }), where);
+        unmount();
+      }
+    expect(grounds.teal).not.toEqual(grounds.primary);
+  });
+
+  it("keeps dark text only where there is a photo to put it on", () => {
+    const heading = (fields: Record<string, unknown>) => {
+      const { getByRole } = render(PageHero, {
+        props: { slice: slice("page_hero", { ...base, text_tone: "dark", ...fields }) },
       });
-      expect(photo(container)).toBeNull();
-      const heading = getByRole("heading", { level: 1 });
-      grounds[background] = painted(heading, "bg");
-      expectLegible(heading, `the ${background} ground`);
-      expectLegible(getByRole("link", { name: "Call Us" }), `the ${background} ground`);
-      unmount();
-    }
-    expect(grounds.teal).not.toBe(grounds.primary);
+      return getByRole("heading", { level: 1 });
+    };
+    expectLegible(heading({ background_image: {} }), "a photo hero with no photo");
+    cleanup();
+    const onPhoto = painted(heading({}), "text")?.cls;
+    cleanup();
+    expect(onPhoto).not.toBe(painted(heading({ text_tone: "light" }), "text")?.cls);
   });
 
   it("sizes the hero from its height field, falling back to tall with slow zoom and short without", () => {
@@ -348,19 +321,19 @@ describe("Statement", () => {
   });
 
   it("paints the ground the editor chose", () => {
-    const ground = (choice: string) => {
+    const chosen = (choice: string) => {
       const section = render(Statement, {
         props: {
           slice: slice("statement", { section_id: null, heading: [], body: [], ground: choice }),
         },
       }).container.querySelector("section");
-      const token = painted(section, "bg");
+      const cls = own(section!, "bg")?.cls;
       cleanup();
-      return token;
+      return cls;
     };
-    const light = ground("light");
+    const light = chosen("light");
     expect(light).toBeDefined();
-    expect(ground("white")).not.toBe(light);
+    expect(chosen("white")).not.toBe(light);
   });
 });
 
@@ -410,6 +383,11 @@ describe("ProcessSteps", () => {
     expect(headings.map((h) => h.textContent?.trim())).toEqual(["Meet with Us", "Partner Early"]);
   });
 
+  it("anchors on its section id", () => {
+    const { container } = steps({ section_id: "collab" }, [{ title: "Meet with Us", body: [] }]);
+    expect(container.querySelector("section")?.id).toBe("collab");
+  });
+
   it("sets the eyebrow heading style apart from the default", () => {
     const h2Class = (heading_style: string | null) => {
       const cls = steps({ heading_style }, [
@@ -419,6 +397,38 @@ describe("ProcessSteps", () => {
       return cls;
     };
     expect(h2Class("eyebrow")).not.toBe(h2Class(null));
+  });
+});
+
+describe("ImageCards", () => {
+  it("anchors on its section id", () => {
+    const { container } = render(ImageCards, {
+      props: {
+        slice: slice("image_cards", { section_id: "commercial", heading: [] }, [
+          { image: image("card"), label: "Education" },
+        ]),
+      },
+    });
+    expect(container.querySelector("section")?.id).toBe("commercial");
+  });
+});
+
+describe("LetsTalk", () => {
+  // Over the photo the heading rests on the photo an editor picks (the
+  // operator, 2026-12-26). This is the ground when there is none, or it fails.
+  it("keeps the heading and button legible on the ground behind the photo", () => {
+    const { getByRole } = render(LetsTalk, {
+      props: {
+        slice: slice("lets_talk", {
+          heading: "Let's Talk",
+          image: {},
+          button_label: "Contact Us",
+          button_link: web("https://example.com"),
+        }),
+      },
+    });
+    expectLegible(getByRole("heading", { level: 2 }), "the accent ground");
+    expectLegible(getByRole("link", { name: "Contact Us" }), "the accent ground");
   });
 });
 

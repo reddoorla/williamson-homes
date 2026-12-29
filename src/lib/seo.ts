@@ -7,9 +7,10 @@ import { imgix, isPrismicImageUrl } from "$lib/utils/image";
 export const SITE_NAME = "Williamson Homes";
 export const SITE_LOCALE = "en_US";
 
-/** Fallback meta description when a page has none. Empty = omit the tag —
- *  an absent description beats a generic one repeated on every result, since
- *  search engines then synthesize a snippet from the page copy instead. */
+/** Fallback meta description when a page has none. Empty = omit the tag,
+ *  rather than repeat one generic line on every result. A page without its own
+ *  description is still a defect: tests/smoke/titles-meta.spec.ts fails it on
+ *  the routes it lists, and so does the cockpit's nightly audit. */
 export const DEFAULT_DESCRIPTION = "";
 
 /** Fallback social-share card for pages with no `meta_image`. Empty = no

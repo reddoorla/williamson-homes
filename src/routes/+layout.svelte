@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import PrismicPreview from "$lib/components/PrismicPreview.svelte";
   import { page } from "$app/state";
   import { afterNavigate, beforeNavigate } from "$app/navigation";
@@ -17,6 +18,12 @@
   // instantly instead of gliding under app.css's smooth-scroll. See the util.
   beforeNavigate(disableSmoothScroll);
   afterNavigate(restoreSmoothScroll);
+
+  // Proof that the client bundle ran, for tests/hydrated.ts: the server cannot
+  // render it.
+  onMount(() => {
+    document.documentElement.dataset.hydrated = "";
+  });
 </script>
 
 <!-- Single head source for the whole app. Static routes feed their title
@@ -37,7 +44,7 @@
   Skip to main content
 </a>
 <div class="flex min-h-screen flex-col">
-  <SiteHeader tone={page.data.headerTone ?? "dark"} />
+  <SiteHeader tone={page.data.headerTone ?? "dark"} flat={page.data.headerFlat ?? false} />
 
   <main id="main-content" tabindex="-1" class="flex-1">
     {@render children?.()}

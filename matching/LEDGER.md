@@ -495,3 +495,17 @@ was for the homepage and the steps specifically".
     wrapping.
   - **Re-gated c5.** Same 6/9, same three hero-colour FAILs. The census
     declares 13 rows and has no undeclared mismatches.
+
+### 2026-12-26 — contrast on hover and focus (#22, #23, #24, #30, #34)
+
+- [a11y] a hero's dark text applies only over its photo. On a solid ground it
+  was 1.00 (primary) or 1.67 (teal), so the text is white there.
+- [a11y] rule 10 (primary paired button) fades to .90, not the .85 recorded
+  above. The .85 was computed on white only; on the light ground it was 4.21,
+  and .90 is 4.66. (operator, 2026-12-26)
+- [a11y] rule 4 on the header over a teal hero (`/contact`): no fade. White on
+  teal is 4.59 at rest and 3.57 at the .8 fade. The menu button's .66 fade was
+  under 3 there, so it goes too. The logo keeps its fade (3.57, a graphic).
+- [a11y] the Let's Talk heading is #525050, not #6d6a69. (operator, 2026-12-26)
+- [a11y] the focus ring gains a white band inside the primary one, so one of
+  the two shows on every ground.

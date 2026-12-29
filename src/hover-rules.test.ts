@@ -3,6 +3,7 @@ import { cleanup, render } from "@testing-library/svelte";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { PAIR_HOVER, SINGLE_HOVER } from "$lib/components/WhButton.svelte";
+import { headerFlatFor, headerToneFor } from "$lib/header-tone";
 import SiteFooter from "$lib/components/SiteFooter.svelte";
 import SiteHeader from "$lib/components/SiteHeader.svelte";
 import FeaturedProjects from "$lib/slices/FeaturedProjects/index.svelte";
@@ -197,15 +198,47 @@ describe("hover states keep AA", () => {
     ).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each([
-    ["dark", WHITE],
-    ["light", primary],
-  ] as const)("the %s header's nav links", (tone, ground) => {
-    const { container } = render(SiteHeader, { props: { tone } });
+  // Every ground a page can open the header on: white where there is no hero,
+  // and each solid PageHero ground. Rendered as the layout renders it, from
+  // the page's own first slice.
+  const openings = [
+    ["no hero", [], WHITE],
+    ["a primary hero", [{ background: "primary", text_tone: "light" }], primary],
+    ["a teal hero", [{ background: "teal", text_tone: "light" }], hex("teal")],
+    ["a dark-text primary hero", [{ background: "primary", text_tone: "dark" }], primary],
+    ["a dark-text teal hero", [{ background: "teal", text_tone: "dark" }], hex("teal")],
+  ] as const;
+  const headerOver = (heroes: readonly object[]) => {
+    const page = {
+      data: { slices: heroes.map((primary) => ({ slice_type: "page_hero", primary })) },
+    } as never;
+    return render(SiteHeader, { props: { tone: headerToneFor(page), flat: headerFlatFor(page) } })
+      .container;
+  };
+
+  it.each(openings)("the header's nav links over %s", (_, heroes, ground) => {
+    const container = headerOver(heroes);
     const links = [...container.querySelectorAll("nav a")].filter((a) => a.textContent?.trim());
     expect(links.length, "the header renders no nav links").toBeGreaterThan(0);
     for (const link of links) {
       expect(linkHoverContrast(link, ground), link.textContent ?? "").toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  // Icons and the logo are graphics: 3:1 (WCAG 1.4.11). Both are drawn white
+  // over a solid hero, by filter, so the ink is given rather than read.
+  it.each(openings.slice(1))("the header's logo and menu button over %s", (_, heroes, ground) => {
+    const header = headerOver(heroes).querySelector("header")!;
+    const controls = [
+      header.querySelector('a[aria-label="Williamson Homes, home"]')!,
+      header.querySelector('button[aria-label="Open menu"]')!,
+    ];
+    for (const el of controls) {
+      expect(classesOf(el.querySelector("img")!), "drawn white").toContain("wh-filter-white");
+      expect(
+        hoverContrast(WHITE, ground, NO_TINT, fadeOf(classesOf(el))),
+        el.getAttribute("aria-label") ?? "",
+      ).toBeGreaterThanOrEqual(3);
     }
   });
 
@@ -260,6 +293,7 @@ describe("hover states keep AA", () => {
   it.each([
     ["paired light on the primary ground", PAIR_HOVER.light, WHITE, primary],
     ["paired primary on white", PAIR_HOVER.primary, primary, WHITE],
+    ["paired primary on light", PAIR_HOVER.primary, primary, light],
     ["paired secondary on white", PAIR_HOVER.secondary, secondary, WHITE],
     ["paired secondary on light", PAIR_HOVER.secondary, secondary, light],
     ["single secondary on white", SINGLE_HOVER.secondary, secondary, WHITE],

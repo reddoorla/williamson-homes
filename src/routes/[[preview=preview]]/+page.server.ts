@@ -1,6 +1,6 @@
 import { error } from "@sveltejs/kit";
 
-import { headerToneFor } from "$lib/header-tone";
+import { headerFlatFor, headerToneFor } from "$lib/header-tone";
 import { loadPage } from "$lib/page-load";
 import { createClient, isPlaceholderRepo } from "$lib/prismicio";
 import { loadProjectCards } from "$lib/projects";
@@ -13,7 +13,12 @@ export async function load({ fetch, cookies }) {
     loadPage(client, "home"),
     loadProjectCards(client),
   ]);
-  return { ...loaded, projects, headerTone: headerToneFor(loaded.page) };
+  return {
+    ...loaded,
+    projects,
+    headerTone: headerToneFor(loaded.page),
+    headerFlat: headerFlatFor(loaded.page),
+  };
 }
 
 export function entries() {

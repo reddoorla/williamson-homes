@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { imageSize } from "$lib/image-size";
 import { captureFileFor } from "$lib/capture-files.js";
 import { documents } from "$lib/site-pages.js";
-import { headerToneFor } from "$lib/header-tone";
+import { headerFlatFor, headerToneFor } from "$lib/header-tone";
 import { toCard } from "$lib/projects";
 import type { ProjectDocument } from "../../../../../prismicio-types";
 
@@ -74,5 +74,8 @@ export async function load({ params, url }) {
     headerTone: project
       ? ("light" as const)
       : headerToneFor(doc as unknown as Parameters<typeof headerToneFor>[0]),
+    headerFlat: project
+      ? false
+      : headerFlatFor(doc as unknown as Parameters<typeof headerFlatFor>[0]),
   };
 }
