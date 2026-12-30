@@ -1125,3 +1125,11 @@ The entry above says a stored `fm=jpg` beats `auto=format` on Unsplash images. I
 | `fm=jpg` alone (the control)         | JPEG   | 672,453 |
 
 `imgix()` always sets `auto`, so these images were already served as AVIF or WebP. The deleted `fm` changed nothing a visitor receives, so the code and its three tests are gone and `imgix()` is as it was. Two workers found the same on other sites the same day (reddoorla/williamson-construction-co#66 and reddoorla/29-navy#125). The control matters: without `auto`, `fm=jpg` really does return a JPEG, which is what made the claim look right.
+
+## 2026-12-30 — Maintenance tools 0.127.0, and the `main-gate`
+
+`@reddoorla/maintenance` 0.127.0 puts a time limit on the Prismic read behind a confirmation email (reddoorla/hedloc#88). `reply-copy.ts` passes the package's abort signal on, so a read that hangs is dropped as well. Nothing on this site calls that file yet: it is there for the first form. `reply-copy.test.ts` pins both reads.
+
+`.github/workflows/main-gate.yml` is the fleet's template, unchanged. On a PR into `main` it passes for `staging`, or for one of Renovate's patch or minor updates, and refuses anything else (reddoorla/reddoor-maintenance#545). `renovate.json` adds the staging-flow preset, which sends larger updates to `staging` and labels the small ones for the gate. Both start once a promotion carries them to `main`. Then the operator makes the check required.
+
+Lands on `staging`. Production gets it at the operator's next staging → main promotion.
